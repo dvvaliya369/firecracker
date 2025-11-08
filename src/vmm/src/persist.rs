@@ -26,6 +26,7 @@ use crate::cpu_config::x86_64::cpuid::CpuidTrait;
 #[cfg(target_arch = "x86_64")]
 use crate::cpu_config::x86_64::cpuid::common::get_vendor_id_from_host;
 use crate::device_manager::{DevicePersistError, DevicesState};
+use crate::devices::virtio::vsock::persist::{VsockBackendState, VsockUdsState};
 use crate::logger::{info, warn};
 use crate::resources::VmResources;
 use crate::seccomp::BpfThreadMap;
@@ -339,6 +340,32 @@ pub fn restore_from_snapshot(
             .map(|device_state| device_state.tap_if_name.clone_from(&entry.host_dev_name))
             .ok_or(SnapshotStateFromFileError::UnknownNetworkDevice)?;
     }
+    
+    // Apply vsock override if provided
+    if let Some(vsock_override) = &params.vsock_override {
+        if let Some(vsock_state) = microvm_state
+            .device_states
+            .mmio_state
+            .vsock_device
+            .as_mut()
+        {
+            vsock_state.device_state.frontend.cid = u64::from(vsock_override.guest_cid);
+            vsock_state.device_state.backend = VsockBackendState::Uds(VsockUdsState {
+                path: vsock_override.uds_path.clone(),
+            });
+        } else if let Some(vsock_state) = microvm_state
+            .device_states
+            .pci_state
+            .vsock_device
+            .as_mut()
+        {
+            vsock_state.device_state.frontend.cid = u64::from(vsock_override.guest_cid);
+            vsock_state.device_state.backend = VsockBackendState::Uds(VsockUdsState {
+                path: vsock_override.uds_path.clone(),
+            });
+        }
+    }
+    
     let track_dirty_pages = params.track_dirty_pages;
 
     let vcpu_count = microvm_state

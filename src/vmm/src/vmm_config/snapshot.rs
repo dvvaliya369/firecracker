@@ -57,6 +57,15 @@ pub struct NetworkOverride {
     pub host_dev_name: String,
 }
 
+/// Allows for changing the vsock device configuration during snapshot restore
+#[derive(Debug, PartialEq, Eq, Deserialize)]
+pub struct VsockOverride {
+    /// The new guest CID to be assigned
+    pub guest_cid: u32,
+    /// The new UDS path to be assigned
+    pub uds_path: String,
+}
+
 /// Stores the configuration that will be used for loading a snapshot.
 #[derive(Debug, PartialEq, Eq)]
 pub struct LoadSnapshotParams {
@@ -72,6 +81,8 @@ pub struct LoadSnapshotParams {
     pub resume_vm: bool,
     /// The network devices to override on load.
     pub network_overrides: Vec<NetworkOverride>,
+    /// The vsock device configuration to override on load.
+    pub vsock_override: Option<VsockOverride>,
 }
 
 /// Stores the configuration for loading a snapshot that is provided by the user.
@@ -101,6 +112,9 @@ pub struct LoadSnapshotConfig {
     /// The network devices to override on load.
     #[serde(default)]
     pub network_overrides: Vec<NetworkOverride>,
+    /// The vsock device configuration to override on load.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub vsock_override: Option<VsockOverride>,
 }
 
 /// Stores the configuration used for managing snapshot memory.
